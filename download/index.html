@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Центр Ремонта — скачать приложение</title>
+<meta name="theme-color" content="#101722">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#101722;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,420px);background:#192536;border:1px solid #34455d;border-radius:24px;padding:28px;text-align:center}
+h1{font-size:26px;margin:0 0 6px}p{color:#c6d3e6}a,button{display:block;width:100%;padding:14px 18px;border:0;border-radius:14px;background:#3269c9;color:#fff;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer;margin-top:12px}a[hidden],button[hidden]{display:none}
+small{display:block;color:#aabbd1;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Центр Ремонта</h1>
+<p>Приложение для Android</p>
+<p id="status" role="status" aria-live="polite">Проверяем актуальную версию…</p>
+<a id="download" hidden>Скачать APK</a>
+<button id="retry" type="button" hidden>Повторить проверку</button>
+<small>Браузер может запросить подтверждение загрузки. Установка приложения подтверждается отдельно в Android.</small>
+<noscript><p>Для автоматической проверки версии включите JavaScript в браузере.</p></noscript>
+</main>
+<script>
+'use strict';
+const status = document.getElementById('status');
+const download = document.getElementById('download');
+const retry = document.getElementById('retry');
+async function loadLatest(){
+  download.hidden = true;
+  retry.hidden = true;
+  status.textContent = 'Проверяем актуальную версию…';
+  try {
+    const response = await fetch('../latest.json?t=' + Date.now(), {cache:'no-store', credentials:'same-origin'});
+    if (!response.ok) throw new Error('manifest');
+    const release = await response.json();
+    if (typeof release.versionName !== 'string' || !/^\d+\.\d+\.\d+$/.test(release.versionName) || typeof release.apkUrl !== 'string') throw new Error('version');
+    const apk = new URL(release.apkUrl);
+    const expected = new URL('../CentrRemonta-' + release.versionName + '.apk', location.href);
+    if (apk.href !== expected.href || apk.protocol !== 'https:') throw new Error('url');
+    download.href = apk.href;
+    download.setAttribute('download', 'CentrRemonta-' + release.versionName + '.apk');
+    download.textContent = 'Скачать версию ' + release.versionName;
+    download.hidden = false;
+    status.textContent = 'Актуальная версия: ' + release.versionName + '. Если загрузка не началась, нажмите кнопку ниже.';
+    download.click();
+  } catch (error) {
+    status.textContent = 'Не удалось получить актуальную версию. Проверьте подключение к интернету и повторите попытку.';
+    retry.hidden = false;
+  }
+}
+retry.addEventListener('click', loadLatest);
+loadLatest();
+</script>
+</body>
+</html>
